@@ -1,137 +1,274 @@
-<script type="text/javascript">
-        var gk_isXlsx = false;
-        var gk_xlsxFileLookup = {};
-        var gk_fileData = {};
-        function filledCell(cell) {
-          return cell !== '' && cell != null;
-        }
-        function loadFileData(filename) {
-        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
-            try {
-                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
-                var firstSheetName = workbook.SheetNames[0];
-                var worksheet = workbook.Sheets[firstSheetName];
-
-                // Convert sheet to JSON to filter blank rows
-                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
-                // Filter out blank rows (rows where all cells are empty, null, or undefined)
-                var filteredData = jsonData.filter(row => row.some(filledCell));
-
-                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
-                var headerRowIndex = filteredData.findIndex((row, index) =>
-                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
-                );
-                // Fallback
-                if (headerRowIndex === -1 || headerRowIndex > 25) {
-                  headerRowIndex = 0;
-                }
-
-                // Convert filtered JSON back to CSV
-                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
-                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
-                return csv;
-            } catch (e) {
-                console.error(e);
-                return "";
-            }
-        }
-        return gk_fileData[filename] || "";
-        }
-        </script><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sloth Web Extensions</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        h1 { color: #2c3e50; }
-        .extension { margin: 10px 0; padding: 10px; border: 1px solid #ddd; }
-        a { color: #2980b9; text-decoration: none; }
-        a:hover { text-decoration: underline; }
-        .archived { color: #7f8c8d; font-style: italic; }
-        .upload-form { margin-top: 20px; }
-        #uploadResult { margin-top: 10px; color: green; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sloth Web Extensions</title>
+
+<link rel="icon" href="https://raw.githubusercontent.com/parkertripoli-wq/sloth-web/refs/heads/main/sloth_web.ico">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<style>
+:root{
+  --bg:#04050b;
+  --card:#0b1020;
+  --cyan:#00f6ff;
+  --purple:#a855f7;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Orbitron,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+}
+
+canvas{position:fixed;inset:0;z-index:-1}
+
+header{text-align:center;padding:60px 20px 30px}
+
+.logo{
+  font-size:3.5rem;
+  text-shadow:0 0 20px var(--cyan),0 0 40px var(--purple);
+  animation:pulse 3s infinite alternate;
+}
+
+@keyframes pulse{to{filter:brightness(1.4)}}
+
+.subtitle{color:var(--muted);max-width:700px;margin:auto}
+
+.container{max-width:1200px;margin:auto;padding:20px}
+
+.controls{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:30px 0;
+}
+
+.controls input,.controls select,.controls button{
+  padding:12px;
+  border-radius:12px;
+  border:1px solid rgba(0,246,255,.4);
+  background:#05070d;
+  color:var(--text);
+  font-family:inherit;
+}
+
+.controls button{
+  cursor:pointer;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  color:black;
+  font-weight:600;
+  box-shadow:0 0 15px rgba(0,246,255,.6);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+
+.extension{
+  background:linear-gradient(145deg,#0b1020,#070b16);
+  border-radius:16px;
+  padding:20px;
+  border:1px solid rgba(0,246,255,.25);
+  box-shadow:0 0 20px rgba(0,246,255,.2);
+  position:relative;
+  transition:.3s;
+}
+
+.extension::before{
+  content:"";
+  position:absolute;
+  inset:-2px;
+  border-radius:18px;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  opacity:0;
+  filter:blur(16px);
+  z-index:-1;
+  transition:.3s;
+}
+
+.extension:hover{transform:translateY(-6px)}
+.extension:hover::before{opacity:1}
+
+.badge{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:.75rem;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  color:black;
+}
+
+.meta{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+.actions{
+  display:flex;
+  gap:10px;
+  margin-top:12px;
+}
+
+.actions button{
+  flex:1;
+  padding:10px;
+  border-radius:999px;
+  border:none;
+  cursor:pointer;
+  font-family:inherit;
+  font-weight:600;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  color:black;
+}
+
+footer{text-align:center;padding:40px;color:var(--muted);font-size:.9rem}
+</style>
 </head>
+
 <body>
-    <h1>Sloth Web Extensions</h1>
-    <p>Welcome to the Sloth Web Extension Site! Browse and install extensions for Sloth Web Browser.</p>
-    <p><strong>Note:</strong> Old extensions may be deleted periodically to keep the repository under 1 GB. Download and save extensions you want to keep! Users can upload new extensions below.</p>
 
-    <h2>Active Extensions</h2>
-    <div class="extension" id="extension1">
-        <h3>Extension 1: Ad Blocker Enhancer (v2)</h3>
-        <p>Enhances the built-in ad blocker with additional rules.</p>
-        <a href="extensions/extension1_v2.js" download>Download (.js)</a>
-    </div>
-    <div class="extension" id="extension2">
-        <h3>Extension 2: Dark Theme (v1)</h3>
-        <p>Adds a custom dark theme to Sloth Web.</p>
-        <a href="extensions/extension2_v1.js" download>Download (.js)</a>
-    </div>
+<canvas id="bg"></canvas>
 
-    <h2>Archived Extensions</h2>
-    <div class="extension archived" id="extension1_v1">
-        <h3>Extension 1: Ad Blocker Enhancer (v1)</h3>
-        <p>Older version of the ad blocker enhancer.</p>
-        <a href="archive/extension1_v1.js" download>Download (.js)</a>
-    </div>
+<header>
+  <div class="logo">🦥 Sloth Web</div>
+  <p class="subtitle">The neon-powered extension hub for Sloth Web Browser</p>
+</header>
 
-    <h2>Upload New Extension</h2>
-    <div class="upload-form">
-        <input type="file" id="extensionUpload" accept=".js">
-        <input type="text" id="extensionName" placeholder="Extension Name (e.g., MyExtension_v1)">
-        <button onclick="uploadExtension()">Upload</button>
-        <div id="uploadResult"></div>
-    </div>
+<div class="container">
 
-    <script>
-        async function uploadExtension() {
-            const fileInput = document.getElementById('extensionUpload');
-            const nameInput = document.getElementById('extensionName');
-            const resultDiv = document.getElementById('uploadResult');
+<div class="controls">
+  <input id="search" placeholder="Search extensions…">
+  <select id="sort">
+    <option value="name">Sort: Name</option>
+    <option value="size">Sort: File Size</option>
+    <option value="date">Sort: Updated</option>
+  </select>
+  <button id="zipAll">📦 Download All</button>
+</div>
 
-            if (!fileInput.files.length || !nameInput.value) {
-                resultDiv.textContent = "Please select a file and enter a name!";
-                return;
-            }
+<div class="grid" id="extensions">
+  <p>Loading extensions…</p>
+</div>
 
-            const file = fileInput.files[0];
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('name', nameInput.value);
+</div>
 
-            try {
-                const response = await fetch('https://api.github.com/repos/parkertripoli-wq/parkertripoli-wq.github.io/contents/extensions/' + nameInput.value + '.js', {
-                    method: 'PUT',
-                    headers: {
-                        Authorization: 'token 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'
-                    },
-                    body: JSON.stringify({
-                        message: 'Upload new extension',
-                        content: btoa(new Uint8Array(await file.arrayBuffer())),
-                        branch: 'main'
-                    })
-                });
+<footer>GitHub · parkertripoli-wq.github.io</footer>
 
-                const data = await response.json();
-                if (response.ok) {
-                    resultDiv.textContent = "Upload successful! Refresh to see the new extension.";
-                    // Add new extension to the page dynamically
-                    const newExt = document.createElement('div');
-                    newExt.className = 'extension';
-                    newExt.innerHTML = `<h3>${nameInput.value}</h3><p>Uploaded by user.</p><a href="extensions/${nameInput.value}.js" download>Download (.js)</a>`;
-                    document.getElementById('extension1').parentNode.insertBefore(newExt, document.getElementById('extension2'));
-                } else {
-                    resultDiv.textContent = `Upload failed: ${data.message}`;
-                }
-            } catch (error) {
-                resultDiv.textContent = `Error: ${error.message}`;
-            }
-        }
-    </script>
+<script>
+const REPO="parkertripoli-wq/parkertripoli-wq.github.io";
+const PATH="extensions";
+const API=`https://api.github.com/repos/${REPO}/contents/${PATH}`;
+const container=document.getElementById("extensions");
+const search=document.getElementById("search");
+const sort=document.getElementById("sort");
+const zipBtn=document.getElementById("zipAll");
 
-    <p><em>Contribute or report issues at: https://github.com/parkertripoli-wq/parkertripoli-wq.github.io</em></p>
+let items=[];
+
+function parseMeta(text){
+  const meta={};
+  (text.match(/@(\w+)\s+(.+)/g)||[]).forEach(l=>{
+    const [,k,v]=l.match(/@(\w+)\s+(.+)/);
+    meta[k]=v;
+  });
+  return meta;
+}
+
+fetch(API).then(r=>r.json()).then(async files=>{
+  container.innerHTML="";
+  for(const f of files.filter(x=>x.name.endsWith(".js"))){
+    const raw=f.download_url;
+    const text=await fetch(raw).then(r=>r.text());
+    const meta=parseMeta(text);
+
+    const card=document.createElement("div");
+    card.className="extension";
+    card.dataset.name=(meta.name||f.name).toLowerCase();
+    card.dataset.size=f.size;
+    card.dataset.date=f.sha;
+
+    card.innerHTML=`
+      <span class="badge">${meta.version||"v1"}</span>
+      <h3>${meta.name||f.name.replace(".js","")}</h3>
+      <p>${meta.description||"Official Sloth Web extension."}</p>
+      <div class="meta">
+        🧾 ${(f.size/1024).toFixed(1)} KB · 🕒 ${new Date(f.git_url?Date.now():Date.now()).toLocaleDateString()}
+      </div>
+      <div class="actions">
+        <button class="dl">Download</button>
+        <button class="copy">Copy Link</button>
+      </div>
+    `;
+
+    card.querySelector(".dl").onclick=async()=>{
+      const b=await fetch(raw).then(r=>r.blob());
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(b);
+      a.download=f.name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    card.querySelector(".copy").onclick=()=>{
+      navigator.clipboard.writeText(raw);
+      alert("Link copied!");
+    };
+
+    container.appendChild(card);
+    items.push({el:card,file:f});
+  }
+});
+
+search.oninput=()=>filter();
+sort.onchange=()=>filter();
+
+function filter(){
+  const q=search.value.toLowerCase();
+  items.forEach(i=>{
+    i.el.style.display=i.el.dataset.name.includes(q)?"block":"none";
+  });
+}
+
+zipBtn.onclick=async()=>{
+  const zip=new JSZip();
+  for(const i of items){
+    const b=await fetch(i.file.download_url).then(r=>r.blob());
+    zip.file(i.file.name,b);
+  }
+  const blob=await zip.generateAsync({type:"blob"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="sloth_extensions.zip";
+  a.click();
+};
+</script>
+
+<script>
+const c=document.getElementById("bg"),x=c.getContext("2d");
+let w,h,p=[];
+function r(){w=c.width=innerWidth;h=c.height=innerHeight}
+addEventListener("resize",r);r();
+for(let i=0;i<140;i++)p.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,r:Math.random()*2+1});
+(function d(){
+  x.clearRect(0,0,w,h);
+  p.forEach(o=>{
+    o.x+=o.vx;o.y+=o.vy;
+    if(o.x<0||o.x>w)o.vx*=-1;
+    if(o.y<0||o.y>h)o.vy*=-1;
+    x.fillStyle="rgba(0,246,255,.7)";
+    x.beginPath();x.arc(o.x,o.y,o.r,0,Math.PI*2);x.fill();
+  });
+  requestAnimationFrame(d);
+})();
+</script>
+
 </body>
 </html>

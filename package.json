@@ -1,0 +1,11 @@
+{
+  "name": "parkertripoli-wq.github.io",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sloth Web extension hub (GitHub Pages)",
+  "type": "module",
+  "scripts": {
+    "test": "node test tests/extensions.test.js",
+    "lint": "node --check assets/extensions.js"
+  }
+}

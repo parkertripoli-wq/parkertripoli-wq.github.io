@@ -1,0 +1,120 @@
+:root{
+  --bg:#04050b;
+  --card:#0b1020;
+  --cyan:#00f6ff;
+  --purple:#a855f7;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Orbitron,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+}
+
+canvas{position:fixed;inset:0;z-index:-1}
+
+header{text-align:center;padding:60px 20px 30px}
+
+.logo{
+  font-size:3.5rem;
+  text-shadow:0 0 20px var(--cyan),0 0 40px var(--purple);
+  animation:pulse 3s infinite alternate;
+}
+
+@keyframes pulse{to{filter:brightness(1.4)}}
+
+.subtitle{color:var(--muted);max-width:700px;margin:auto}
+
+.container{max-width:1200px;margin:auto;padding:20px}
+
+.controls{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:30px 0;
+}
+
+.controls input,.controls select,.controls button{
+  padding:12px;
+  border-radius:12px;
+  border:1px solid rgba(0,246,255,.4);
+  background:#05070d;
+  color:var(--text);
+  font-family:inherit;
+}
+
+.controls button{
+  cursor:pointer;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  color:black;
+  font-weight:600;
+  box-shadow:0 0 15px rgba(0,246,255,.6);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+
+.extension{
+  background:linear-gradient(145deg,#0b1020,#070b16);
+  border-radius:16px;
+  padding:20px;
+  border:1px solid rgba(0,246,255,.25);
+  box-shadow:0 0 20px rgba(0,246,255,.2);
+  position:relative;
+  transition:.3s;
+}
+
+.extension::before{
+  content:"";
+  position:absolute;
+  inset:-2px;
+  border-radius:18px;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  opacity:0;
+  filter:blur(16px);
+  z-index:-1;
+  transition:.3s;
+}
+
+.extension:hover{transform:translateY(-6px)}
+.extension:hover::before{opacity:1}
+
+.badge{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:.75rem;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  color:black;
+}
+
+.meta{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+.actions{
+  display:flex;
+  gap:10px;
+  margin-top:12px;
+}
+
+.actions button{
+  flex:1;
+  padding:10px;
+  border-radius:999px;
+  border:none;
+  cursor:pointer;
+  font-family:inherit;
+  font-weight:600;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  color:black;
+}
+
+footer{text-align:center;padding:40px;color:var(--muted);font-size:.9rem}

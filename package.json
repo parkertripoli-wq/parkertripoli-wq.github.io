@@ -1,0 +1,13 @@
+{
+  "name": "parkertripoli-wq.github.io",
+  "version": "1.0.0",
+  "description": "Sloth Web Extensions hub - GitHub Pages site",
+  "private": true,
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "lint": "echo \"No linter configured\""
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}

@@ -15,9 +15,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate inputs
+        run: |
+          # Reject path traversal in file name
+          case "${{ github.event.inputs.file-name }}" in
+            *..*|/*|*/*)
+              echo "Invalid file name: ${{ github.event.inputs.file-name }}"
+              exit 1
+              ;;
+          esac
+
+          # Validate base64 content
+          echo "${{ github.event.inputs.file-content }}" | base64 -d > /dev/null || {
+            echo "Invalid base64 content"
+            exit 1
+          }
 
       - name: Upload extension
         run: |

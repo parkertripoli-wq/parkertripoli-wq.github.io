@@ -1,0 +1,13 @@
+{
+  "name": "parkertripoli-wq.github.io",
+  "version": "1.0.0",
+  "description": "Sloth Web Extensions hub",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0"
+  }
+}

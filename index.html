@@ -193,14 +193,14 @@ fetch(API).then(r=>r.json()).then(async files=>{
     card.className="extension";
     card.dataset.name=(meta.name||f.name).toLowerCase();
     card.dataset.size=f.size;
-    card.dataset.date=f.sha;
+    card.dataset.date=f.updated_at||"";
 
     card.innerHTML=`
       <span class="badge">${meta.version||"v1"}</span>
       <h3>${meta.name||f.name.replace(".js","")}</h3>
       <p>${meta.description||"Official Sloth Web extension."}</p>
       <div class="meta">
-        🧾 ${(f.size/1024).toFixed(1)} KB · 🕒 ${new Date(f.git_url?Date.now():Date.now()).toLocaleDateString()}
+        🧾 ${(f.size/1024).toFixed(1)} KB
       </div>
       <div class="actions">
         <button class="dl">Download</button>
@@ -227,14 +227,27 @@ fetch(API).then(r=>r.json()).then(async files=>{
   }
 });
 
-search.oninput=()=>filter();
-sort.onchange=()=>filter();
+search.oninput=()=>{filter();render();};
+sort.onchange=()=>{sortExtensions();filter();render();};
 
 function filter(){
   const q=search.value.toLowerCase();
   items.forEach(i=>{
     i.el.style.display=i.el.dataset.name.includes(q)?"block":"none";
   });
+}
+function render(){
+  items.forEach(i=>container.appendChild(i.el));
+}
+function sortExtensions(){
+  const by=sort.value;
+  items.sort((a,b)=>{
+    if(by==="name") return a.el.dataset.name.localeCompare(b.el.dataset.name);
+    if(by==="size") return Number(a.file.size)-Number(b.file.size);
+    // "date": Contents API list view returns updated_at=null; keep stable name order
+    return a.el.dataset.name.localeCompare(b.el.dataset.name);
+  });
+  render();
 }
 
 zipBtn.onclick=async()=>{

@@ -217,9 +217,14 @@ fetch(API).then(r=>r.json()).then(async files=>{
       URL.revokeObjectURL(a.href);
     };
 
-    card.querySelector(".copy").onclick=()=>{
-      navigator.clipboard.writeText(raw);
-      alert("Link copied!");
+    card.querySelector(".copy").onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(raw);
+        alert("Link copied!");
+      }catch(err){
+        console.error("Clipboard copy failed:",err);
+        alert("Failed to copy link");
+      }
     };
 
     container.appendChild(card);
@@ -231,7 +236,7 @@ search.oninput=()=>filter();
 sort.onchange=()=>filter();
 
 function filter(){
-  const q=search.value.toLowerCase();
+  const q=String(search.value||"").toLowerCase();
   items.forEach(i=>{
     i.el.style.display=i.el.dataset.name.includes(q)?"block":"none";
   });
